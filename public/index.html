@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>Панель гібридного оцінювання юзабіліті LMS за SUS та евристиками Нільсена</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      background: #f5f5f5;
+    }
+
+    .drop-zone {
+      border: 2px dashed #6c757d;
+      border-radius: 8px;
+      padding: 30px;
+      text-align: center;
+      color: #6c757d;
+      background: #ffffff;
+      cursor: pointer;
+    }
+
+    .drop-zone.dragover {
+      border-color: #0d6efd;
+      background: #e9f3ff;
+      color: #0d6efd;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container-fluid">
+      <span class="navbar-brand">Панель гібридного оцінювання юзабіліті LMS за SUS та евристиками Нільсена</span>
+    </div>
+  </nav>
+
+
+  <div class="container mb-4" id="upload-section">
+    <div class="row justify-content-center">
+      <div class="col-md-8">
+        <div id="drop-zone" class="drop-zone">
+          <p class="mb-2"><strong>Перетягніть CSV‑файл сюди</strong> або натисніть, щоб вибрати файл</p>
+          <p class="mb-0 small text-muted">
+            Файл повинен містити відповіді анкетування з Google Forms у форматі CSV.<br>
+          </p>
+          <input type="file" id="file-input" accept=".csv" class="d-none">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container hidden" id="dashboard-section">
+
+    <!-- ВЕРХ: ДВІ СЕКЦІЇ – MOODLE / CLASSROOM -->
+    <div class="row mb-4">
+      <!-- Moodle -->
+      <div class="col-md-6">
+        <div class="card">
+          <h5 class="mb-3 text-center card-header">Moodle</h5>
+          <!-- Hybrid wide -->
+          <div class="card text-center mb-3 m-2">
+            <div class="card-header">Hybrid (гібридний індекс юзабіліті, 0–100)</div>
+            <div class="card-body">
+              <h3 id="moodle-hybrid">–</h3>
+              <small id="moodle-hybrid-interpretation" class="text-muted"></small>
+            </div>
+          </div>
+          <div class="row p-2">
+            <!-- SUS -->
+            <div class="col-md-6">
+              <div class="card text-center">
+                <div class="card-header">Оцінка SUS (0–100)</div>
+                <div class="card-body">
+                  <h4 id="moodle-sus">–</h4>
+                  <small id="moodle-sus-interpretation" class="text-muted"></small>
+                </div>
+              </div>
+            </div>
+            <!-- Heuristics H -->
+            <div class="col-md-6">
+              <div class="card text-center">
+                <div class="card-header">Евристичний індекс H (1–5)</div>
+                <div class="card-body">
+                  <h4 id="moodle-h">–</h4>
+                  <small id="moodle-h-interpretation" class="text-muted"></small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Classroom -->
+      <div class="col-md-6">
+        <div class="card">
+          <h5 class="mb-3 text-center card-header">Classroom</h5>
+          <!-- Hybrid wide -->
+          <div class="card text-center mb-3 m-2">
+            <div class="card-header">Hybrid (гібридний індекс юзабіліті, 0–100)</div>
+            <div class="card-body">
+              <h3 id="classroom-hybrid">–</h3>
+              <small id="classroom-hybrid-interpretation" class="text-muted"></small>
+            </div>
+          </div>
+          <div class="row p-2">
+            <!-- SUS -->
+            <div class="col-md-6">
+              <div class="card text-center">
+                <div class="card-header">Оцінка SUS (0–100)</div>
+                <div class="card-body">
+                  <h4 id="classroom-sus">–</h4>
+                  <small id="classroom-sus-interpretation" class="text-muted"></small>
+                </div>
+              </div>
+            </div>
+            <!-- Heuristics H -->
+            <div class="col-md-6">
+              <div class="card text-center">
+                <div class="card-header">Евристичний індекс H (1–5)</div>
+                <div class="card-body">
+                  <h4 id="classroom-h">–</h4>
+                  <small id="classroom-h-interpretation" class="text-muted"></small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-md-6 d-flex justify-content-center">
+        <div class="w-50">
+          <h5 class="text-center">Розподіл відповідей за платформами (Moodle vs Classroom)</h5>
+          <canvas id="platform-pie-chart" height="100"></canvas>
+        </div>
+      </div>
+      <div class="col-md-6 d-flex justify-content-center">
+        <div class="w-50">
+          <h5 class="text-center">Розподіл відповідей за пристроями (ПК vs телефон/планшет)</h5>
+          <canvas id="device-pie-chart" height="100"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- HYBRID DASHBOARD -->
+    <div class="row card">
+      <div class="col-12 mt-3 mb-2 text-center">
+        <h5>Гібридний індекс юзабіліті LMS</h5>
+      </div>
+
+      <div class="row mb-3">
+        <!-- Карточка з основними статистиками Hybrid -->
+        <div class="col-md-4">
+          <div class="card text-center h-100">
+            <div class="card-header">Загальна статистика гібридного індексу</div>
+            <div class="card-body">
+              <p class="mb-1"><strong>Середнє значення Hybrid:</strong> <span id="hyb-mean">–</span></p>
+              <p class="mb-1"><strong>SD Hybrid (σ):</strong> <span id="hyb-sd">–</span></p>
+              <p class="mb-1">
+                <strong>Низький рівень &lt; </strong><span id="hyb-low-th">–</span><br>
+                <strong>Високий рівень &gt; </strong><span id="hyb-high-th">–</span>
+              </p>
+              <p id="hybrid-intervals-info" class="small text-muted mb-0"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Карточка: таблиця розподілу Hybrid за рівнями -->
+        <div class="col-md-4">
+          <div class="card h-100">
+            <div class="card-header text-center">Розподіл Hybrid за рівнями</div>
+            <div class="card-body p-2">
+              <table class="table table-sm table-bordered mb-0">
+                <thead>
+                  <tr>
+                    <th>Рівень Hybrid</th>
+                    <th>N</th>
+                    <th>%</th>
+                  </tr>
+                </thead>
+                <tbody id="hyb-levels-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Карточка: bar chart розподілу Hybrid -->
+        <div class="col-md-4">
+          <div class="card h-100">
+            <div class="card-header text-center">Розподіл значень Hybrid</div>
+            <div class="card-body">
+              <canvas id="hyb-distribution-chart" height="180"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- SUMMARY TABLE -->
+    <div class="row mb-4">
+      <div class="col-12 mt-3">
+        <h5>Підсумкові показники за платформами</h5>
+        <table class="table table-sm table-striped">
+          <thead>
+            <tr>
+              <th>Платформа</th>
+              <th>N</th>
+              <th>Середнє значення SUS</th>
+              <th>Середнє значення евристичного індексу (H)</th>
+              <th>Середнє значення Hybrid (0–100)</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BAR CHART: SUS vs H vs Hybrid -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <h5>Порівняння SUS, евристичного індексу H та Hybrid за платформами</h5>
+        <canvas id="comparison-chart" height="120"></canvas>
+      </div>
+    </div>
+
+    <div class="row mb-2">
+      <div class="col-6 text-center">
+        <h5 class="mt-3">Питання SUS (q1–q10): Moodle vs Classroom</h5>
+      </div>
+      <div class="col-6 text-center">
+        <h5 class="mt-3">Питання евристичного оцінювання (q11–q20): Moodle vs Classroom</h5>
+      </div>
+    </div>
+    <div class="row mb-4">
+      <div class="col-6" style="height: 85vh;">
+        <canvas id="sus-items-moodle-classroom-chart" height="260"></canvas>
+      </div>
+      <div class="col-6" style="height: 85vh;">
+        <canvas id="heur-items-moodle-classroom-chart" height="260"></canvas>
+      </div>
+    </div>
+
+
+    <div class="row mb-4">
+      <div class="col-12">
+        <h5>Класифікація респондентів за рівнем SUS та Hybrid</h5>
+        <table class="table table-sm table-bordered">
+          <thead>
+            <tr>
+              <th>Категорія</th>
+              <th>Кількість респондентів</th>
+              <th>Частка (%)</th>
+            </tr>
+          </thead>
+          <tbody id="sus-hybrid-class-table-body"></tbody>
+        </table>
+
+
+      </div>
+    </div>
+
+  </div>
+  <script src="script.js"></script>
+</body>
+
+</html>
